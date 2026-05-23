@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cinematic Prompt Generator</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Animasi sederhana untuk transisi */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans p-4 md:p-8 selection:bg-indigo-500/30 min-h-screen">
+
+    <div class="max-w-4xl mx-auto">
+        
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center p-3 bg-indigo-500/10 rounded-2xl mb-4 border border-indigo-500/20">
+                <i data-lucide="video" class="w-8 h-8 text-indigo-400 mr-2"></i>
+                <i data-lucide="sparkles" class="w-6 h-6 text-indigo-300"></i>
+            </div>
+            <h1 class="text-4xl font-bold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
+                Cinematic Prompt Generator
+            </h1>
+            <p class="text-indigo-400/70 text-sm mt-1 font-medium tracking-wide">
+                by Donny
+            </p>
+            <p class="text-slate-400 mt-3 max-w-2xl mx-auto">
+                Design cute 3D Pixar-style educational shorts. Configure your character, environment, and storytelling engine below.
+            </p>
+        </div>
+
+        <!-- Wizard Card -->
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-10 shadow-2xl relative overflow-hidden">
+            <!-- Progress Bar -->
+            <div class="absolute top-0 left-0 w-full h-1.5 bg-slate-800">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-300 ease-out" style="width: 10%;"></div>
+            </div>
+
+            <div class="flex justify-between items-center mb-8 mt-2">
+                <span id="step-indicator" class="text-indigo-400 font-semibold tracking-wider text-sm uppercase">Step 1 of 10</span>
+                <span id="step-title" class="text-slate-500 text-sm font-medium">Select Category</span>
+            </div>
+
+            <!-- Steps Content -->
+            <div id="step-container" class="min-h-[300px] fade-in">
+                <!-- Konten akan dirender melalui JavaScript -->
+            </div>
+
+            <!-- Navigation -->
+            <div class="mt-10 pt-6 border-t border-slate-800 flex justify-between items-center">
+                <button id="btn-prev" onclick="prevStep()" class="flex items-center px-5 py-3 rounded-xl font-medium transition-colors text-slate-600 cursor-not-allowed" disabled>
+                    <i data-lucide="chevron-left" class="w-5 h-5 mr-1"></i> Back
+                </button>
+                
+                <button id="btn-next" onclick="nextStep()" class="flex items-center px-6 py-3 rounded-xl font-medium transition-all bg-slate-800 text-slate-500 cursor-not-allowed" disabled>
+                    Next <i data-lucide="chevron-right" class="w-5 h-5 ml-1"></i>
+                </button>
+
+                <button id="btn-generate" onclick="generatePrompt()" class="hidden items-center px-8 py-3 rounded-xl font-bold transition-all bg-slate-800 text-slate-500 cursor-not-allowed" disabled>
+                    <i data-lucide="wand-2" class="w-5 h-5 mr-2"></i> Generate Prompts
+                </button>
+            </div>
+        </div>
+
+        <!-- Error Area -->
+        <div id="error-area" class="hidden mt-8 p-4 bg-red-900/30 border border-red-500/50 rounded-2xl text-red-200">
+        </div>
+
+        <!-- Results Area -->
+        <div id="result-area" class="hidden mt-12 bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-10 shadow-2xl fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent flex items-center">
+                    <i data-lucide="sparkles" class="w-8 h-8 text-indigo-400 mr-3"></i>
+                    Your Cinematic Script
+                </h2>
+                <button onclick="resetAll()" class="text-slate-400 hover:text-white flex items-center gap-2 text-sm bg-slate-800 px-4 py-2 rounded-lg transition-colors">
+                    <i data-lucide="refresh-ccw" class="w-4 h-4"></i> Start Over
+                </button>
+            </div>
+            
+            <div class="prose prose-invert prose-indigo max-w-none">
+                <div id="result-content" class="whitespace-pre-wrap bg-slate-950 p-6 md:p-8 rounded-2xl border border-slate-800 text-slate-300 leading-relaxed font-mono text-sm overflow-x-auto">
+                    <!-- Hasil prompt akan muncul di sini -->
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // Data Store
+        const categories = [
+            { id: 1, name: "Fruits", icon: "apple", iconColor: "text-red-400" },
+            { id: 2, name: "Vegetables", icon: "carrot", iconColor: "text-orange-400" },
+            { id: 3, name: "Gadgets / Technology", icon: "monitor-play", iconColor: "text-blue-400" },
+            { id: 4, name: "Junk Food", icon: "pizza", iconColor: "text-yellow-400" },
+        ];
+
+        const objectsData = {
+            1: [
+                { id: 1, name: "Apple 🍎" }, { id: 2, name: "Banana 🍌" }, { id: 3, name: "Orange 🍊" },
+                { id: 4, name: "Strawberry 🍓" }, { id: 5, name: "Avocado 🥑" }, { id: 6, name: "Mango 🥭" },
+                { id: 7, name: "Watermelon 🍉" }, { id: 8, name: "Blueberry 🫐" }, { id: 9, name: "Pineapple 🍍" },
+                { id: 10, name: "Grapes 🍇" }, { id: 11, name: "Enter your own object", isCustom: true }
+            ],
+            2: [
+                { id: 1, name: "Broccoli 🥦" }, { id: 2, name: "Carrot 🥕" }, { id: 3, name: "Spinach 🍃" },
+                { id: 4, name: "Tomato 🍅" }, { id: 5, name: "Eggplant 🍆" }, { id: 6, name: "Cabbage 🥬" },
+                { id: 7, name: "Chili Pepper 🌶️" }, { id: 8, name: "Cucumber 🥒" }, { id: 9, name: "Onion 🧅" },
+                { id: 10, name: "Garlic 🧄" }, { id: 11, name: "Enter your own object", isCustom: true }
+            ],
+            3: [
+                { id: 1, name: "Smartphone 📱" }, { id: 2, name: "Laptop 💻" }, { id: 3, name: "Alarm Clock ⏰" },
+                { id: 4, name: "Headphones 🎧" }, { id: 5, name: "Game Console 🎮" }, { id: 6, name: "Smartwatch ⌚" },
+                { id: 7, name: "Camera 📷" }, { id: 8, name: "Tablet 💊 (Tech)" }, { id: 9, name: "Keyboard ⌨️" },
+                { id: 10, name: "Robot Assistant 🤖" }, { id: 11, name: "Enter your own object", isCustom: true }
+            ],
+            4: [
+                { id: 1, name: "Burger 🍔" }, { id: 2, name: "French Fries 🍟" }, { id: 3, name: "Fried Chicken 🍗" },
+                { id: 4, name: "Soda 🥤" }, { id: 5, name: "Donut 🍩" }, { id: 6, name: "Pizza 🍕" },
+                { id: 7, name: "Chips 🍟" }, { id: 8, name: "Chocolate 🍫" }, { id: 9, name: "Hotdog 🌭" },
+                { id: 10, name: "Ice Cream 🍦" }, { id: 11, name: "Enter your own object", isCustom: true }
+            ]
+        };
+
+        const ratios = [
+            { id: 1, name: "16:9 (Landscape)", value: "16:9" },
+            { id: 2, name: "9:16 (Vertical/Shorts)", value: "9:16" }
+        ];
+
+        const languages = [
+            { id: 1, name: "Native US English", value: "English" },
+            { id: 2, name: "Informal Indonesian", value: "Indonesian" }
+        ];
+
+        const npcs = [
+            { id: 1, name: "With NPCs" },
+            { id: 2, name: "No NPCs" }
+        ];
+
+        const storyDepths = [
+            { id: 1, name: "Short story (4–5 scenes)", icon: "clock" },
+            { id: 2, name: "Medium story (6–7 scenes)", icon: "clock" },
+            { id: 3, name: "Long story (8–10 scenes)", icon: "clock" },
+            { id: 4, name: "Nope (skip)", icon: "chevron-right" }
+        ];
+
+        const emotions = [
+            { id: 1, name: "Playful & funny", icon: "smile" },
+            { id: 2, name: "Calm educational", icon: "type" },
+            { id: 3, name: "Heroic helper", icon: "sparkles" },
+            { id: 4, name: "Slightly dramatic", icon: "megaphone" },
+            { id: 5, name: "Nope (skip)", icon: "chevron-right" }
+        ];
+
+        const hooks = [
+            { id: 1, name: "Soft hook", icon: "mic" },
+            { id: 2, name: "Curiosity hook", icon: "mic" },
+            { id: 3, name: "Strong viral hook", icon: "megaphone" },
+            { id: 4, name: "Nope (auto hook)", icon: "chevron-right" }
+        ];
+
+        const voices = [
+            { id: 1, name: "Young female educator (warm & friendly)", icon: "mic" },
+            { id: 2, name: "Young male educator (calm & informative)", icon: "mic" },
+            { id: 3, name: "Energetic young female narrator", icon: "mic" },
+            { id: 4, name: "Calm documentary male voice", icon: "mic" },
+            { id: 5, name: "Nope (auto voice)", icon: "chevron-right" }
+        ];
+
+        const cameras = [
+            { id: 1, name: "Static character focus", icon: "video" },
+            { id: 2, name: "Slow cinematic push-in", icon: "video" },
+            { id: 3, name: "Gentle orbit camera", icon: "video" },
+            { id: 4, name: "Dynamic side tracking", icon: "video" },
+            { id: 5, name: "Nope (auto camera)", icon: "chevron-right" }
+        ];
+
+        // State Management
+        let step = 1;
+        let isGenerating = false;
+        let selections = {
+            category: null, object: null, ratio: null, language: null, npc: null,
+            storyDepth: null, emotion: null, hook: null, voice: null, camera: null
+        };
+        let customObjectText = "";
+
+        const stepTitles = [
+            "Select Category", "Choose Object", "Video Ratio", "Select Language", "NPC Mode",
+            "Story Depth", "Emotion Style", "Hook Intensity", "Voice Persona", "Camera Movement"
+        ];
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            renderStep();
+        });
+
+        // Event Handlers
+        function handleSelect(key, value) {
+            selections[key] = value;
+            if (key === 'category') selections.object = null; // Reset object
+            renderStep();
+        }
+
+        function handleCustomObjectChange(value) {
+            customObjectText = value;
+            updateNavState();
+        }
+
+        function nextStep() {
+            if (step === 2 && selections.object === 11 && !customObjectText.trim()) return;
+            if (step < 10) {
+                step++;
+                renderStep();
+            }
+        }
+
+        function prevStep() {
+            if (step > 1) {
+                step--;
+                renderStep();
+            }
+        }
+
+        function isStepValid() {
+            switch (step) {
+                case 1: return !!selections.category;
+                case 2: return !!selections.object && (selections.object !== 11 || customObjectText.trim() !== "");
+                case 3: return !!selections.ratio;
+                case 4: return !!selections.language;
+                case 5: return !!selections.npc;
+                case 6: return !!selections.storyDepth;
+                case 7: return !!selections.emotion;
+                case 8: return !!selections.hook;
+                case 9: return !!selections.voice;
+                case 10: return !!selections.camera;
+                default: return true;
+            }
+        }
+
+        // Render Helpers
+        function generateOptionsHTML(options, key) {
+            return `<div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+                ${options.map(opt => `
+                    <button onclick="handleSelect('${key}', ${opt.id})" class="p-4 rounded-xl border-2 text-left transition-all flex items-center gap-3 ${selections[key] === opt.id ? 'border-indigo-500 bg-indigo-500/20 shadow-[0_0_15px_rgba(99,102,241,0.3)]' : 'border-slate-700 bg-slate-800/50 hover:border-slate-500 hover:bg-slate-800'}">
+                        ${opt.icon ? `<i data-lucide="${opt.icon}" class="w-5 h-5 ${opt.iconColor || 'text-slate-400'}"></i>` : ''}
+                        <div class="flex-1">
+                            <span class="block font-medium ${selections[key] === opt.id ? 'text-indigo-300' : 'text-slate-200'}">${opt.name}</span>
+                        </div>
+                        ${selections[key] === opt.id ? `<i data-lucide="check-circle-2" class="w-5 h-5 text-indigo-400"></i>` : ''}
+                    </button>
+                `).join('')}
+            </div>`;
+        }
+
+        function renderStep() {
+            const container = document.getElementById('step-container');
+            let html = '';
+
+            // Render Content based on step
+            if (step === 1) {
+                html = `
+                    <h2 class="text-2xl font-bold mb-2">What is the main category?</h2>
+                    <p class="text-slate-400 mb-6">Choose the domain of your educational character.</p>
+                    ${generateOptionsHTML(categories, 'category')}
+                `;
+            } else if (step === 2) {
+                const objList = objectsData[selections.category] || [];
+                let objectsHTML = `<div class="grid grid-cols-2 md:grid-cols-3 gap-3">`;
+                objList.forEach(opt => {
+                    const isSelected = selections.object === opt.id;
+                    const activeClass = isSelected ? 'border-indigo-500 bg-indigo-500/20 shadow-[0_0_10px_rgba(99,102,241,0.2)] text-indigo-300' : 'border-slate-700 bg-slate-800/50 hover:border-slate-500 hover:bg-slate-800 text-slate-300';
+                    objectsHTML += `
+                        <button onclick="handleSelect('object', ${opt.id})" class="p-3 rounded-xl border-2 text-center transition-all flex flex-col items-center justify-center gap-2 ${activeClass}">
+                            ${opt.isCustom ? `<i data-lucide="edit-3" class="w-5 h-5 mb-1"></i>` : ''}
+                            <span class="font-medium text-sm">${opt.name}</span>
+                        </button>
+                    `;
+                });
+                objectsHTML += `</div>`;
+
+                let customHTML = '';
+                if (selections.object === 11) {
+                    customHTML = `
+                        <div class="mt-6 fade-in">
+                            <label class="block text-sm font-medium text-slate-300 mb-2">Enter custom object name:</label>
+                            <input type="text" oninput="handleCustomObjectChange(this.value)" value="${customObjectText}" placeholder="e.g. Magical Coffee Bean" class="w-full bg-slate-950 border-2 border-slate-700 rounded-xl p-4 text-slate-100 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all" />
+                        </div>
+                    `;
+                }
+
+                html = `
+                    <h2 class="text-2xl font-bold mb-2">Select your main character</h2>
+                    <p class="text-slate-400 mb-6">Choose the specific object for your cinematic short.</p>
+                    ${objectsHTML}
+                    ${customHTML}
+                `;
+            } else if (step === 3) {
+                html = `<h2 class="text-2xl font-bold mb-2">Choose the video aspect ratio</h2>${generateOptionsHTML(ratios, 'ratio')}`;
+            } else if (step === 4) {
+                html = `
+                    <h2 class="text-2xl font-bold mb-2 text-rose-400 flex items-center gap-2">
+                        <span class="text-xl">⚠️</span> Language Lock
+                    </h2>
+                    <p class="text-slate-400 mb-6">This selection will strictly lock all dialogue and narration to this language. Do not mix languages.</p>
+                    ${generateOptionsHTML(languages, 'language')}
+                `;
+            } else if (step === 5) {
+                html = `
+                    <h2 class="text-2xl font-bold mb-2">NPC Interactivity</h2>
+                    <p class="text-slate-400 mb-6">Include stylized background human characters to demonstrate good/bad behaviors?</p>
+                    ${generateOptionsHTML(npcs, 'npc')}
+                `;
+            } else if (step === 6) {
+                html = `<h2 class="text-2xl font-bold mb-2">Story Depth (Optional)</h2>${generateOptionsHTML(storyDepths, 'storyDepth')}`;
+            } else if (step === 7) {
+                html = `<h2 class="text-2xl font-bold mb-2">Emotion Style (Optional)</h2>${generateOptionsHTML(emotions, 'emotion')}`;
+            } else if (step === 8) {
+                html = `<h2 class="text-2xl font-bold mb-2">Hook Intensity (Optional)</h2>${generateOptionsHTML(hooks, 'hook')}`;
+            } else if (step === 9) {
+                html = `
+                    <h2 class="text-2xl font-bold mb-2">Voice Persona (Optional)</h2>
+                    <p class="text-slate-400 mb-6">Sets the tone. Note: The language remains locked to Step 4 regardless of this choice.</p>
+                    ${generateOptionsHTML(voices, 'voice')}
+                `;
+            } else if (step === 10) {
+                html = `<h2 class="text-2xl font-bold mb-2">Camera Movement (Optional)</h2>${generateOptionsHTML(cameras, 'camera')}`;
+            }
+
+            // Memicu animasi ulang dengan memanipulasi class
+            container.innerHTML = html;
+            container.classList.remove('fade-in');
+            void container.offsetWidth; // Trigger reflow
+            container.classList.add('fade-in');
+
+            // Render ulang icon Lucide untuk elemen baru
+            lucide.createIcons();
+            
+            updateHeaderAndNav();
+        }
+
+        function updateHeaderAndNav() {
+            // Update Progress & Text
+            document.getElementById('progress-bar').style.width = `${(step / 10) * 100}%`;
+            document.getElementById('step-indicator').innerText = `Step ${step} of 10`;
+            document.getElementById('step-title').innerText = stepTitles[step - 1];
+
+            updateNavState();
+        }
+
+        function updateNavState() {
+            const btnPrev = document.getElementById('btn-prev');
+            const btnNext = document.getElementById('btn-next');
+            const btnGen = document.getElementById('btn-generate');
+            const valid = isStepValid();
+
+            // Prev Button
+            if (step === 1) {
+                btnPrev.disabled = true;
+                btnPrev.className = "flex items-center px-5 py-3 rounded-xl font-medium transition-colors text-slate-600 cursor-not-allowed";
+            } else {
+                btnPrev.disabled = false;
+                btnPrev.className = "flex items-center px-5 py-3 rounded-xl font-medium transition-colors text-slate-300 hover:bg-slate-800 hover:text-white";
+            }
+
+            // Next vs Generate Buttons
+            if (step < 10) {
+                btnNext.style.display = 'flex';
+                btnGen.style.display = 'none';
+                btnNext.disabled = !valid;
+                btnNext.className = valid 
+                    ? "flex items-center px-6 py-3 rounded-xl font-medium transition-all bg-indigo-600 text-white hover:bg-indigo-500 shadow-[0_0_20px_rgba(99,102,241,0.4)]"
+                    : "flex items-center px-6 py-3 rounded-xl font-medium transition-all bg-slate-800 text-slate-500 cursor-not-allowed";
+            } else {
+                btnNext.style.display = 'none';
+                btnGen.style.display = 'flex';
+                btnGen.disabled = !valid || isGenerating;
+                btnGen.className = (valid && !isGenerating)
+                    ? "flex items-center px-8 py-3 rounded-xl font-bold transition-all bg-gradient-to-r from-indigo-500 to-purple-600 text-white hover:from-indigo-400 hover:to-purple-500 shadow-[0_0_20px_rgba(168,85,247,0.4)] hover:scale-105"
+                    : "flex items-center px-8 py-3 rounded-xl font-bold transition-all bg-slate-800 text-slate-500 cursor-not-allowed";
+            }
+        }
+
+        // API Call & Generation
+        async function generatePrompt() {
+            isGenerating = true;
+            updateNavState();
+            
+            const btnGen = document.getElementById('btn-generate');
+            btnGen.innerHTML = `<i data-lucide="refresh-ccw" class="w-5 h-5 mr-2 animate-spin"></i> Compiling...`;
+            lucide.createIcons();
+
+            document.getElementById('error-area').classList.add('hidden');
+            document.getElementById('result-area').classList.add('hidden');
+
+            const catObj = categories.find(c => c.id === selections.category);
+            const objList = objectsData[selections.category] || [];
+            const selObj = objList.find(o => o.id === selections.object);
+            const objectName = selections.object === 11 ? customObjectText : (selObj ? selObj.name : "");
+            const ratioObj = ratios.find(r => r.id === selections.ratio);
+            const langObj = languages.find(l => l.id === selections.language);
+            
+            const npcSelection = npcs.find(n => n.id === selections.npc)?.name;
+            const depthSelection = storyDepths.find(d => d.id === selections.storyDepth)?.name;
+            const emotionSelection = emotions.find(e => e.id === selections.emotion)?.name;
+            const hookSelection = hooks.find(h => h.id === selections.hook)?.name;
+            const voiceSelection = voices.find(v => v.id === selections.voice)?.name;
+            const cameraSelection = cameras.find(c => c.id === selections.camera)?.name;
+
+            const systemInstructionContent = `
+You are an AI generator that creates cute 3D animated educational object prompts optimized for short-form video creation (Veo-style cinematic animation).
+
+CONFIGURATION PROVIDED BY USER:
+- Category: ${catObj?.name}
+- Object: ${objectName}
+- Video Ratio: ${ratioObj?.value}
+- Language: ${langObj?.name} (LOCKED)
+- NPC Mode: ${npcSelection}
+- Story Depth: ${depthSelection}
+- Emotion Style: ${emotionSelection}
+- Hook Intensity: ${hookSelection}
+- Voice Persona: ${voiceSelection}
+- Camera Movement: ${cameraSelection}
+
+GLOBAL VISUAL STYLE (Must Apply to All Scenes):
+- cute 3D animated characters
+- Pixar-style rendering
+- big expressive eyes, small expressive mouth
+- soft rounded proportions, glossy smooth textures
+- cinematic lighting, stylized environments
+- Never generate photorealistic visuals. Everything must remain stylized 3D animation.
+- End every Image Prompt with: 8K render --ar ${ratioObj?.value}
+
+VOICE & DIALOGUE RULES:
+- Only the main object speaks. Human NPCs never speak.
+- ALL SPOKEN DIALOGUE MUST BE EXCLUSIVELY IN: ${langObj?.name}
+- NEVER output bilingual dialogue. Do not mix languages.
+- Voice persona configures tone/pitch descriptions in the video prompt, but the actual dialogue text must strictly remain in ${langObj?.name}.
+
+ENVIRONMENT RULES:
+- If Fruits/Vegetables/Junk Food: Occurs inside stylized human body environments (bloodstream, digestion, etc.).
+- If Gadgets: Occurs inside stylized tech environments (digital world, smart interface).
+
+JUNK FOOD VILLAIN ENGINE:
+- If Category is Junk Food, the object becomes a cute villain character causing issues (sugar spike, crash, etc.).
+
+NPC ENGINE:
+- If "With NPCs" is active, Bad and Fix scenes must include a stylized human NPC in the background demonstrating/correcting behavior.
+
+NARRATIVE FLOW (Apply Story Depth if provided, else default 4-6 scenes):
+- Scene 1: Hook (Apply Hook Intensity)
+- Scene 2: Good
+- Scene 3: Good (optional)
+- Scene 4: Bad (Topic Diversification: Cleanliness, Overconsumption, Ripeness, etc.)
+- Scene 5: Fix
+
+OUTPUT FORMAT (Use Markdown strictly, one block per scene):
+🎬 Scene [Number] — [Beat]
+**🖼 Image Prompt:**
+[prompt string]
+
+**🎥 Video Prompt:**
+[camera + action description]
+
+**Dialogue (${langObj?.name}):**
+"[spoken line]"
+`;
+
+            try {
+                // IMPORTANT: In Verel production, you need to replace this empty string with your actual Gemini API Key.
+                const apiKey = ""; 
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                
+                const payload = {
+                    contents: [{ parts: [{ text: "Please generate the exact cinematic prompt sequence based on the provided configuration." }] }],
+                    systemInstruction: {
+                        parts: [{ text: systemInstructionContent }]
+                    },
+                    generationConfig: { temperature: 0.7 }
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API Request failed: ${response.status} ${response.statusText}. (Note: API Key missing or invalid)`);
+                }
+                
+                const data = await response.json();
+                const textOutput = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                if (textOutput) {
+                    document.getElementById('result-content').innerText = textOutput;
+                    document.getElementById('result-area').classList.remove('hidden');
+                    
+                    setTimeout(() => {
+                        document.getElementById('result-area').scrollIntoView({ behavior: "smooth" });
+                    }, 100);
+                } else {
+                    throw new Error("No text returned from API.");
+                }
+
+            } catch (err) {
+                const errBox = document.getElementById('error-area');
+                errBox.innerText = "An error occurred: " + err.message;
+                errBox.classList.remove('hidden');
+            } finally {
+                isGenerating = false;
+                btnGen.innerHTML = `<i data-lucide="wand-2" class="w-5 h-5 mr-2"></i> Generate Prompts`;
+                lucide.createIcons();
+                updateNavState();
+            }
+        }
+
+        function resetAll() {
+            step = 1;
+            selections = { category: null, object: null, ratio: null, language: null, npc: null, storyDepth: null, emotion: null, hook: null, voice: null, camera: null };
+            customObjectText = "";
+            document.getElementById('result-area').classList.add('hidden');
+            document.getElementById('error-area').classList.add('hidden');
+            renderStep();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
